@@ -70,11 +70,9 @@
     var list = document.getElementById('match-list');
     var empty = document.getElementById('home-empty');
     FCAPI.liveMatches().then(function (all) {
-      // Live first, then upcoming.
+      // Watchable first (live, then on-break), then upcoming, finished last.
       var next = all.slice().sort(function (a, b) {
-        var la = a.streamingStatus === 'STARTED' ? 0 : 1;
-        var lb = b.streamingStatus === 'STARTED' ? 0 : 1;
-        return la - lb;
+        return statusRank(a.streamingStatus) - statusRank(b.streamingStatus);
       });
       // Skip a re-render if nothing changed (avoids focus flicker on the interval).
       if (!fresh && sameMatches(next, matches)) return;
@@ -86,14 +84,14 @@
       matches.forEach(function (m, i) {
         var row = document.createElement('div');
         row.className = 'match';
-        var live = m.streamingStatus === 'STARTED';
+        var st = statusInfo(m.streamingStatus);
         var teams = (m.squads || []).map(function (s) { return s.shortName || s.name; }).join('  vs  ');
         row.innerHTML =
-          '<div class="dot ' + (live ? 'on' : '') + '"></div>' +
+          '<div class="dot ' + st.dot + '"></div>' +
           '<div class="m-main"><div class="m-name">' + esc(m.name) + '</div>' +
           '<div class="m-sub">' + esc(m.sport && m.sport.name || '') +
           (teams ? ' · ' + esc(teams) : '') +
-          (live ? ' · <span class="livetag">LIVE</span>' : ' · upcoming') + '</div></div>';
+          ' · <span class="' + st.cls + '">' + st.label + '</span></div></div>';
         row.addEventListener('click', function () { openMatch(i); });
         list.appendChild(row);
       });
@@ -106,6 +104,25 @@
         empty.classList.remove('hidden');
       }
     });
+  }
+
+  // FanCode streamingStatus values seen in the wild: STARTED, PAUSED (e.g. an
+  // innings/half-time break — still watchable), NOT_STARTED, COMPLETED.
+  // Unknown values are treated as watchable rather than hidden.
+  function statusRank(s) {
+    if (s === 'STARTED') return 0;
+    if (s === 'PAUSED') return 1;
+    if (s === 'NOT_STARTED') return 3;
+    if (s === 'COMPLETED') return 4;
+    return 2;
+  }
+
+  function statusInfo(s) {
+    if (s === 'STARTED')     return { label: 'LIVE',     cls: 'livetag',  dot: 'on' };
+    if (s === 'PAUSED')      return { label: 'BREAK',    cls: 'breaktag', dot: 'on' };
+    if (s === 'NOT_STARTED') return { label: 'upcoming', cls: 'dimtag',   dot: '' };
+    if (s === 'COMPLETED')   return { label: 'ended',    cls: 'dimtag',   dot: '' };
+    return { label: 'available', cls: 'dimtag', dot: 'on' };
   }
 
   // Compare by id + streamingStatus so a status flip (upcoming->live) forces a re-render.

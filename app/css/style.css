@@ -43,6 +43,8 @@ html, body {
 .m-name { font-size: 3.1vh; font-weight: 600; }
 .m-sub { font-size: 2.2vh; color: #9a9aa6; margin-top: 0.5vh; }
 .livetag { color: #35d07f; font-weight: 700; }
+.breaktag { color: #ffb020; font-weight: 700; }
+.dimtag { color: #7a7a86; }
 .empty { padding: 8vh 2.5vw; font-size: 2.9vh; color: #9a9aa6; }
 
 /* Player — fills the whole panel */

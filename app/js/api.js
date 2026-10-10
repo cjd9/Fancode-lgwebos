@@ -151,8 +151,14 @@
     'mutation DeviceAuthenticate($deviceCode: String!) { deviceAuthenticate(deviceCode: $deviceCode) { accessToken refreshToken userInfo { userId email name } } }';
   var M_REFRESH =
     'mutation RefreshTokenAuthV2($refreshToken: String!, $accessToken: String!) { refreshTokenAuthV2(refreshToken: $refreshToken, accessToken: $accessToken) { accessToken } }';
+  // NOTE: deliberately does NOT request `status`. FanCode returns values its own
+  // schema doesn't declare (e.g. MatchStatus "JUST_COMPLETED"), which makes the
+  // server error and null the whole list. We only need `streamingStatus`.
   var Q_LIVE =
-    'query LiveStreamingMatches { matchesHasLivestream { id name streamingStatus status isPremium isUserEntitled startTime sport { name } squads { shortName name } } }';
+    'query LiveStreamingMatches { matchesHasLivestream { id name streamingStatus isPremium isUserEntitled startTime sport { name } squads { shortName name } } }';
+  // Minimal fallback if the query above ever breaks the same way again.
+  var Q_LIVE_MIN =
+    'query LiveStreamingMatches { matchesHasLivestream { id name streamingStatus } }';
   var Q_STREAM =
     'query FanLiveStream($input: liveStreamInput!) { fanLiveStream(input: $input) { session { error { sessionError } } liveStreams { sources { deliveryType networkProtocol url title drm { provider licenceUrl kID certificateUrl headers { name value } } } } } }';
 
@@ -182,7 +188,15 @@
 
     liveMatches: function () {
       return authedGql(Q_LIVE, {}).then(function (res) {
-        return (res.json && res.json.data && res.json.data.matchesHasLivestream) || [];
+        var list = res.json && res.json.data && res.json.data.matchesHasLivestream;
+        if (list) return list;
+        // Server-side schema error (e.g. an undeclared enum value) nulls the whole
+        // list. Retry with the smallest possible selection so we still show matches.
+        if (window.console) console.warn('liveMatches: full query failed, retrying minimal',
+          res.json && res.json.errors);
+        return authedGql(Q_LIVE_MIN, {}).then(function (res2) {
+          return (res2.json && res2.json.data && res2.json.data.matchesHasLivestream) || [];
+        });
       });
     },
 

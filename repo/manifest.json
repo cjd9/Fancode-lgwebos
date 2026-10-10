@@ -1,15 +1,15 @@
 {
   "id": "com.clyde.fancode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "web",
   "title": "FanCode (unofficial)",
   "appDescription": "Unofficial FanCode live sports client for LG webOS",
   "iconUri": "https://raw.githubusercontent.com/cjd9/Fancode-lgwebos/main/repo/icon160.png",
   "sourceUrl": "https://github.com/cjd9/Fancode-lgwebos",
   "rootRequired": false,
-  "ipkUrl": "https://raw.githubusercontent.com/cjd9/Fancode-lgwebos/main/dist/com.clyde.fancode_1.0.0_all.ipk",
+  "ipkUrl": "https://raw.githubusercontent.com/cjd9/Fancode-lgwebos/main/dist/com.clyde.fancode_1.0.1_all.ipk",
   "ipkHash": {
-    "sha256": "f74f228a4c89962b222424410b18a8a2ea38110033e39a3135434b8b58479a70"
+    "sha256": "23ee09d78a5dd536022fdbbbae7869046dcd2a01de0bc503153193a7396c71ed"
   },
-  "ipkSize": 137400
+  "ipkSize": 136194
 }

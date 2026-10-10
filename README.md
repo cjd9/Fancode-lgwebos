@@ -36,7 +36,7 @@ themselves.
 
 ### 📥 Download
 
-**[`com.clyde.fancode_1.0.0_all.ipk`](https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.0_all.ipk)** (137 KB)
+**[`com.clyde.fancode_1.0.1_all.ipk`](https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.1_all.ipk)** (133 KB)
 
 ---
 
@@ -130,7 +130,7 @@ ares-setup-device
 ares-novacom --device <name> --getkey
 
 # install & launch
-ares-install --device <name> dist/com.clyde.fancode_1.0.0_all.ipk
+ares-install --device <name> dist/com.clyde.fancode_1.0.1_all.ipk
 ares-launch  --device <name> com.clyde.fancode
 ```
 
