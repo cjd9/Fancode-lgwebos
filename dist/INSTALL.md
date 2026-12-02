@@ -40,7 +40,7 @@ directly (or your TV only has Developer Mode), use the methods below.
    so use the checker first.) This is reversible and widely used.
    Rooting installs the **Homebrew Channel** app automatically.
 2. Download the app package (`.ipk`) to your computer:
-   `https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.1_all.ipk`
+   `https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.2_all.ipk`
    (or from the repo's **Releases**).
 3. Install it on the TV using one of these — the Homebrew Channel itself is an app
    *catalog*, so you install a custom `.ipk` with one of the tools below, not from
@@ -57,7 +57,7 @@ directly (or your TV only has Developer Mode), use the methods below.
    ```sh
    ssh root@<TV-IP>        # default password: alpine  (until you add an SSH key)
    luna-send-pub -n 1 'luna://org.webosbrew.hbchannel.service/install' \
-     '{"ipkUrl":"https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.1_all.ipk","subscribe":true}'
+     '{"ipkUrl":"https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.2_all.ipk","subscribe":true}'
    ```
 
 4. It appears in your TV's app list as **"FanCode (unofficial)"** (orange icon).
@@ -128,7 +128,7 @@ LG's own officially supported sideloading path. It works on any webOS TV.
 3. Launch **Developer Mode**, log in with that account, turn **Dev Mode Status ON**
    (the TV restarts), then reopen it and enable **Key Server**.
 4. Download the app package:
-   **[`com.clyde.fancode_1.0.1_all.ipk`](https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.1_all.ipk)**
+   **[`com.clyde.fancode_1.0.2_all.ipk`](https://github.com/cjd9/Fancode-lgwebos/raw/main/dist/com.clyde.fancode_1.0.2_all.ipk)**
 5. On your computer, install
    **[webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases)**
    — a cross-platform GUI, no command line needed. Open it → **Devices** →

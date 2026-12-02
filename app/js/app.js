@@ -174,13 +174,11 @@
         status.textContent = video.videoWidth + '×' + video.videoHeight;
         syncPlayPause();
       };
-      video.onerror = function () { status.textContent = 'Playback error.'; };
       if (drm) {
-        playDRM(video, src.url, drm, status);           // encrypted DASH via Shaka + Widevine EME
+        video.onerror = function () { status.textContent = 'Playback error.'; };
+        playShaka(video, src.url, drm, status);         // encrypted DASH via Shaka + Widevine EME
       } else {
-        destroyShaka();                                  // clear HLS/DASH — native pipeline
-        video.src = src.url;
-        video.play().catch(function () {});
+        playNativeThenShaka(video, src.url, status);    // clear HLS: native, Shaka if rejected
       }
     }).catch(function (e) {
       var msg = /no playable source/i.test(e.message) ? 'Not live yet — try again shortly.' : ('Stream error: ' + e.message);
@@ -191,6 +189,9 @@
   }
 
   function liveEdge(video) {
+    if (shakaPlayer) {
+      try { var r = shakaPlayer.seekRange(); if (r && isFinite(r.end)) return r.end; } catch (e) {}
+    }
     if (video.seekable && video.seekable.length) return video.seekable.end(video.seekable.length - 1);
     return NaN;
   }
@@ -237,34 +238,71 @@
     if (shakaPlayer) { try { shakaPlayer.destroy(); } catch (e) {} shakaPlayer = null; }
   }
 
-  function playDRM(video, manifestUrl, drm, status) {
+  // Clear HLS: webOS 4.5's native player handles the classic HLS (TS segments,
+  // muxed audio) FanCode used to serve everywhere. Since ~Dec 2026 some feeds
+  // (LaLiga) are HLS v6 with fMP4/CMAF segments + a separate audio rendition,
+  // which the native player rejects (MEDIA_ERR_SRC_NOT_SUPPORTED, 0×0). So try
+  // native first, and on error or no frames retry through Shaka (MSE). Shaka
+  // can't do TS without mux.js, which is why native stays first.
+  function playNativeThenShaka(video, url, status) {
+    destroyShaka();
+    var switched = false;
+    function toShaka(why) {
+      if (switched || current !== 'player') return;
+      switched = true;
+      if (window.console) console.warn('native HLS failed (' + why + '), retrying with Shaka');
+      video.onerror = null;
+      video.removeAttribute('src');
+      video.load();
+      playShaka(video, url, null, status);
+    }
+    video.onerror = function () {
+      var code = video.error && video.error.code;
+      if (code === 3 || code === 4) toShaka('error ' + code);
+      else status.textContent = 'Playback error' + (code ? ' (' + code + ')' : '') + '.';
+    };
+    video.src = url;
+    video.play().catch(function () {});
+    setTimeout(function () {
+      if (!switched && !shakaPlayer && (video.readyState < 2 || !video.videoWidth)) toShaka('no frames');
+    }, 8000);
+  }
+
+  // Shaka (MSE) for DRM'd DASH (drm set) and for HLS the native player can't do.
+  function playShaka(video, manifestUrl, drm, status) {
     var s = ensureShaka();
     if (!s || !s.Player.isBrowserSupported()) {
-      status.textContent = 'This TV can\'t play the DRM stream (browser unsupported).';
+      status.textContent = 'This TV can\'t play this stream (MSE unsupported).';
       return;
     }
     destroyShaka();
-    shakaPlayer = new s.Player(video);
-    // Widevine license server + any headers the API told us to send (nv-authorizations, content-type).
-    shakaPlayer.configure({ drm: { servers: { 'com.widevine.alpha': drm.licenceUrl } } });
-    var hdrs = drm.headers || [];
-    shakaPlayer.getNetworkingEngine().registerRequestFilter(function (type, request) {
-      if (type === s.net.NetworkingEngine.RequestType.LICENSE) {
-        hdrs.forEach(function (h) { request.headers[h.name] = h.value; });
-      }
-    });
-    shakaPlayer.addEventListener('error', function (ev) {
+    var p = shakaPlayer = new s.Player(video);
+    if (drm) {
+      // Widevine license server + any headers the API told us to send (nv-authorizations, content-type).
+      p.configure({ drm: { servers: { 'com.widevine.alpha': drm.licenceUrl } } });
+      var hdrs = drm.headers || [];
+      p.getNetworkingEngine().registerRequestFilter(function (type, request) {
+        if (type === s.net.NetworkingEngine.RequestType.LICENSE) {
+          hdrs.forEach(function (h) { request.headers[h.name] = h.value; });
+        }
+      });
+    }
+    var label = drm ? 'DRM' : 'HLS';
+    p.addEventListener('error', function (ev) {
       var d = ev.detail || {};
-      status.textContent = 'DRM error ' + (d.code || '') + ' — see logs';
+      status.textContent = label + ' error ' + (d.code || '') + ' — see logs';
       if (window.console) console.error('Shaka error', d);
     });
-    status.textContent = 'Acquiring licence…';
-    shakaPlayer.load(manifestUrl).then(function () {
-      status.textContent = video.videoWidth + '×' + video.videoHeight + ' (DRM)';
+    status.textContent = drm ? 'Acquiring licence…' : 'Loading video…';
+    var mime = /\.m3u8(\?|$)/.test(manifestUrl) ? 'application/x-mpegurl' : undefined;
+    p.load(manifestUrl, null, mime).then(function () {
+      if (shakaPlayer !== p) return;
+      status.textContent = video.videoWidth + '×' + video.videoHeight + ' (' + label + ')';
       video.play().catch(function () {});
       syncPlayPause();
     }).catch(function (err) {
-      status.textContent = 'DRM load failed (' + (err && err.code) + ')';
+      if (shakaPlayer !== p) return;
+      status.textContent = label + ' load failed (' + (err && err.code) + ')';
       if (window.console) console.error('Shaka load failed', err);
     });
   }
